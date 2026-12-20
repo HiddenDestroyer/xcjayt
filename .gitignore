@@ -1,0 +1,10 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+build/
+# The build tools of the frontend (the Manual page converter) are source, not output.
+!frontend/build/
+coverage/
+logs/
+runtime/
+tmp/
+tests/manual/api/.env
+frontend/node_modules/

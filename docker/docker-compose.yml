@@ -1,0 +1,85 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+services:
+  dev:
+    image: taxbrokerreport-dev
+    user: "${UID}:${GID}"
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: dev
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ..:/workspace
+      - ../logs:/var/log/taxbroker
+    environment:
+      - TBR_LOG_FILE=/var/log/taxbroker/taxbroker.log
+      - TBR_SERVER_HOST=0.0.0.0
+      - TBR_SERVER_PORT=8080
+      # The saved taxpayer profile goes to the ignored runtime/ folder.
+      - XDG_DATA_HOME=/workspace/runtime/data
+    # Capabilities required for debuggers (lldb/gdb) and valgrind to hook into processes
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp:unconfined
+    # Keep standard streams open
+    stdin_open: true
+    tty: true
+
+  # The development image plus Chromium, for the browser tests (scripts/e2e.sh). No ports: the
+  # tests start the server on a free port inside the container.
+  e2e:
+    image: taxbrokerreport-e2e
+    user: "${UID}:${GID}"
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: e2e
+    volumes:
+      - ..:/workspace
+
+  # The Linux packages (scripts/package.sh): the image holds the binaries and the tools, the run
+  # writes the packages to the mounted build/package folder. Run as the host user.
+  package:
+    image: taxbrokerreport-package
+    user: "${UID}:${GID}"
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: package
+    environment:
+      - SOURCE_DATE_EPOCH
+    volumes:
+      - ../build/package:/out
+
+  # The unit and integration tests on a Release build (scripts/build.sh release-tests): the build
+  # fails when a test fails; the image is not used.
+  release-tests:
+    image: taxbrokerreport-release-tests
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: release-tests
+
+  prod:
+    image: taxbrokerreport-prod
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: prod
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - taxbroker_logs:/var/log/taxbroker
+      - taxbroker_data:/var/lib/taxbroker
+    environment:
+      - TBR_LOG_FILE=/var/log/taxbroker/taxbroker.log
+      - TBR_SERVER_HOST=0.0.0.0
+      - TBR_SERVER_PORT=8080
+      # The saved taxpayer profile stays in a named volume, outside the container filesystem.
+      - XDG_DATA_HOME=/var/lib/taxbroker
+
+volumes:
+  taxbroker_logs:
+  taxbroker_data:
