@@ -2,7 +2,7 @@
 # Stage 1: Development Environment
 # Every Alpine base is pinned by the digest of the multi-arch index (x86-64 and arm64), so a moved
 # tag cannot change a build. Dependabot's docker entry raises the tag and the digest together.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS dev
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS dev
 
 # libxml2-dev is only for the XSD validation tests; the production image does not get it.
 RUN apk add --no-cache \
@@ -54,7 +54,7 @@ CMD ["/bin/bash"]
 # Stage 2: Frontend. Builds the four files that the server embeds (see frontend/).
 # `npm ci --ignore-scripts` installs exactly the versions of package-lock.json and never runs an
 # install script of a dependency. The files are written to /workspace/build/frontend/dist.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS frontend
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS frontend
 
 RUN apk add --no-cache nodejs npm
 
@@ -74,7 +74,7 @@ FROM scratch AS frontend-dist
 COPY --from=frontend /workspace/build/frontend/dist /
 
 # Stage 3: Builder. Only what the static release build needs.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS builder
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS builder
 
 RUN apk add --no-cache \
     boost-dev \
@@ -110,7 +110,7 @@ RUN --mount=type=cache,target=/deps \
 # `-static-pie`), so the optimized code is tested, not only the Debug build. Nothing from this
 # stage is shipped: the image only has to build, and the step fails when a test fails. libxml2-dev
 # is for the XSD validation tests, as in the dev image. `scripts/build.sh release-tests` builds it.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS release-tests
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS release-tests
 
 RUN apk add --no-cache \
     boost-dev \
@@ -145,7 +145,7 @@ RUN --mount=type=cache,target=/deps \
         --timeout 120
 
 # Stage 4: Production
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS prod
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS prod
 # The executables are static, so no runtime libraries are needed.
 RUN apk add --no-cache ca-certificates && \
     addgroup -S app && adduser -S app -G app && \
@@ -172,7 +172,7 @@ CMD ["./taxbroker_server"]
 # tools that make the tar.gz, the .deb and the AppImage (`packaging/linux/make_packages.sh`, run
 # by `scripts/package.sh`). `dpkg` gives dpkg-deb, `squashfs-tools` the image of the AppImage,
 # `desktop-file-utils` the check of the menu entry and `imagemagick` the PNG icon.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS package
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS package
 
 RUN apk add --no-cache \
     bash \
